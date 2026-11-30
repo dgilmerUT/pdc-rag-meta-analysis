@@ -22,6 +22,10 @@ This repository covers the expanded, deduplicated 1,763-paper corpus used in the
 | `data/residual_duplicate_groups.json` | Record pairs that still share most of their chunk text after deduplication (reported in the paper). |
 | `scripts/` | The pipeline: retrieval, PDF parsing, chunking, embedding, extraction, deduplication, search. |
 | `scripts/analysis/` | Statistics (`stats_lib.py`) and figure generation (`make_figures.py`). |
+| `scripts/coverage.py` | Reporting-coverage audit for any extraction schema (see "Reusing the pipeline"). |
+| `standard/` | Proposed minimum reporting standard for PDC papers: checklist, fillable template, JSON Schema. |
+| `scripts/standard_audit.py`, `scripts/check_report.py` | Audit a corpus against the standard; check a single completed report. |
+| `outputs/validation/`, `scripts/validation/` | Extraction validation: protocol, sample, agreement, results and annotations. |
 
 The full-text corpus (PDFs, parsed text, chunks and the vector index) is not included because the papers are under publisher copyright.
 
@@ -52,6 +56,21 @@ The full pipeline needs the papers themselves, assembled from `outputs/sources.c
 
 LLM extraction is not deterministic: re-running step 5 gives slightly different values. The deposited `descriptors.json` is the reference dataset.
 
+## Reusing the pipeline on another literature
+
+Nothing in the pipeline is specific to polymer-derived ceramics except the extraction prompt.
+
+1. **Corpus.** Put the PDFs in `data/raw/<tier>/`. To label tiers, edit `SOURCE_TYPE_MAP` in `scripts/chunk.py` so it maps folder names to tier names.
+2. **Parse, chunk and embed.** Run `scripts/parse_pdfs.py`, `scripts/chunk.py` and `scripts/ingest.py` (steps 2–4 above).
+3. **Write the schema.** Copy `prompt/extraction_prompt.txt` and replace the JSON template with your own descriptors. Nested objects become categories and their keys become fields. Keep the instruction to return null for anything not clearly stated.
+4. **Extract.** Run `python3 scripts/extract.py --prompt my_prompt.txt --out outputs/my_descriptors.json`. Options: `--model`, `--max-chunks`, `--max-chars`, `--db`, `--collection`.
+5. **Audit reporting coverage.** Run `python3 scripts/coverage.py my_prompt.txt outputs/my_descriptors.json --out coverage/`. It writes category and field coverage by tier; with the paper's prompt and data it reproduces Table 3.
+6. **Validate before trusting the numbers.** `scripts/validation/make_kit.py` draws a random sample and builds annotation workbooks. `scripts/validation/score.py` gives precision, recall, agreement and the accuracy of the category coverage call. Change `CATEGORIES` in `make_kit.py` to match your schema.
+
+## Proposed reporting standard
+
+`standard/README.md` lists 8 Required and 6 Recommended items for PDC papers, with units and what to state alongside each. Authors can fill in `standard/pdc_report_template.json` and check it with `python3 scripts/check_report.py my_report.json`. `scripts/standard_audit.py` measures how much of an extracted corpus already meets the standard; the result for this corpus is in `outputs/manuscript_v2/standard_audit.json`.
+
 ## Descriptor fields
 
 Each record has these categories, with the sub-fields given in `prompt/extraction_prompt.txt`: `polymer_type`, `polymer_name`, `elemental_composition`, `bonding_structure`, `functional_groups`, `thermal_pyrolysis`, `crosslink_density`, `molecular_weight`, `backbone_architecture`, `microstructural`, `mechanical_properties`, `conformation_crystallinity`, `notes`, plus `source` (the record key) and `source_type` (tier; missing means `pdc`).
@@ -62,7 +81,7 @@ Two unpublished documents (research proposals) were in earlier versions of the c
 
 A field counts as reported unless it is null, false or empty. The `notes` and free-text `description` fields are model-written summaries of the paper, not quotations.
 
-Extraction accuracy has not been measured against manual annotation, and individual values have not been checked by hand. The prompt asks the model to return null for anything not clearly stated, which should make omissions more common than invented values, but neither rate is known.
+Extraction accuracy is measured on a random sample of 30 papers annotated by both authors (`outputs/validation/`, protocol in `PROTOCOL.md`). Values outside that sample have not been checked by hand.
 
 ## Source list
 

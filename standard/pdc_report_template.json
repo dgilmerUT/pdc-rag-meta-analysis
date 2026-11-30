@@ -1,0 +1,129 @@
+{
+  "standard": "PDC minimum reporting standard",
+  "version": "0.1-proposed",
+  "paper": {
+    "doi": null,
+    "title": null
+  },
+  "required": {
+    "R1_precursor_identity": {
+      "description": "Polymer family and trade name, or synthesis reference; supplier and lot if commercial",
+      "value": null,
+      "unit": null,
+      "method": null,
+      "notes": null
+    },
+    "R2_molecular_weight": {
+      "description": "Mn, Mw and dispersity with method, solvent and calibration standard",
+      "Mn": null,
+      "Mw": null,
+      "dispersity": null,
+      "unit": "g/mol",
+      "method": null,
+      "notes": null
+    },
+    "R3_crosslinking": {
+      "description": "Method and conditions; a measure of extent with units, or 'not measured'",
+      "method": null,
+      "conditions": null,
+      "extent": null,
+      "extent_unit": null,
+      "notes": null
+    },
+    "R4_pyrolysis_schedule": {
+      "description": "Peak temperature, heating rate, hold time; furnace type and cooling rate",
+      "peak_temperature_C": null,
+      "heating_rate_C_per_min": null,
+      "hold_time_min": null,
+      "furnace": null,
+      "cooling_rate_C_per_min": null,
+      "notes": null
+    },
+    "R5_pyrolysis_atmosphere": {
+      "description": "Gas and flow rate, or vacuum level",
+      "gas": null,
+      "flow_rate": null,
+      "flow_unit": null,
+      "notes": null
+    },
+    "R6_ceramic_yield": {
+      "description": "Mass retained at a stated temperature, from TGA or bulk samples",
+      "value": null,
+      "unit": "wt%",
+      "temperature_C": null,
+      "method": null,
+      "notes": null
+    },
+    "R7_phase_identity": {
+      "description": "XRD phases or 'X-ray amorphous' for each processing temperature",
+      "phases_by_temperature": [
+        {
+          "temperature_C": null,
+          "phases": null
+        }
+      ],
+      "method": "XRD",
+      "notes": null
+    },
+    "R8_mechanical": {
+      "description": "At least one of hardness, modulus or strength, with test method, specimen geometry, specimen count and scatter",
+      "measurements": [
+        {
+          "property": null,
+          "value": null,
+          "unit": null,
+          "test_method": null,
+          "specimen_geometry": null,
+          "n_specimens": null,
+          "scatter": null
+        }
+      ],
+      "notes": null
+    }
+  },
+  "recommended": {
+    "A1_elemental_composition": {
+      "description": "at% or wt% with method; free carbon if estimated",
+      "composition": null,
+      "basis": null,
+      "method": null,
+      "free_carbon": null
+    },
+    "A2_bonding_functional_groups": {
+      "description": "FTIR/NMR assignments for precursor and after crosslinking",
+      "value": null,
+      "unit": null,
+      "method": null,
+      "notes": null
+    },
+    "A3_backbone_architecture": {
+      "description": "linear / branched / cyclic / hyperbranched / network, as received",
+      "value": null,
+      "unit": null,
+      "method": null,
+      "notes": null
+    },
+    "A4_microstructure": {
+      "description": "Crystallite size (method), grain size, porosity (open/closed, method), density",
+      "crystallite_size_nm": null,
+      "grain_size_nm": null,
+      "porosity_pct": null,
+      "density_g_cm3": null,
+      "method": null
+    },
+    "A5_dimensional_change": {
+      "description": "Linear or volumetric shrinkage on conversion",
+      "value": null,
+      "unit": "%",
+      "method": null,
+      "notes": null
+    },
+    "A6_replication": {
+      "description": "Batches and specimens behind each reported value",
+      "value": null,
+      "unit": null,
+      "method": null,
+      "notes": null
+    }
+  }
+}

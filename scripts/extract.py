@@ -1,3 +1,12 @@
+"""Structured extraction: send each paper's highest-priority chunks to Claude with a schema prompt.
+
+Defaults reproduce the run used for the paper. To use the pipeline on another literature, write your own
+prompt with a JSON template (see prompt/extraction_prompt.txt) and pass it with --prompt.
+
+  python3 scripts/extract.py                       # paper settings, asks before spending API credits
+  python3 scripts/extract.py --prompt my_schema.txt --out outputs/my_descriptors.json --yes
+"""
+import argparse
 import json
 import os
 import sys
@@ -10,12 +19,24 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-CHROMA_DIR = "vector_store/chroma_db"
-OUTPUT_FILE = Path("outputs/descriptors.json")
-OUTPUT_FILE.parent.mkdir(exist_ok=True)
+ap = argparse.ArgumentParser(description="LLM extraction of structured descriptors, one record per paper")
+ap.add_argument("--prompt", help="text file holding the extraction prompt and JSON template (default: built-in PDC schema)")
+ap.add_argument("--model", default="claude-sonnet-4-6")
+ap.add_argument("--db", default="vector_store/chroma_db", help="ChromaDB directory")
+ap.add_argument("--collection", default="preceramic_polymers")
+ap.add_argument("--out", default="outputs/descriptors.json")
+ap.add_argument("--max-chunks", type=int, default=40, help="chunks sent per paper")
+ap.add_argument("--max-chars", type=int, default=60000, help="characters of paper text sent per paper")
+ap.add_argument("--max-tokens", type=int, default=3000)
+ap.add_argument("--yes", action="store_true", help="do not ask before making API calls")
+args = ap.parse_args()
+
+CHROMA_DIR = args.db
+OUTPUT_FILE = Path(args.out)
+OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 client = chromadb.PersistentClient(path=CHROMA_DIR)
-collection = client.get_collection("preceramic_polymers")
+collection = client.get_collection(args.collection)
 
 claude = Anthropic()
 
@@ -111,8 +132,11 @@ in the "notes" field.
 
 Return ONLY the JSON object, no markdown fences, no explanation before or after."""
 
+if args.prompt:
+    EXTRACTION_PROMPT = Path(args.prompt).read_text(encoding="utf-8")
 
-def get_paper_chunks(source_name, max_chunks=40):
+
+def get_paper_chunks(source_name, max_chunks=args.max_chunks):
     """Retrieve up to max_chunks chunks for a given paper, prioritizing informative sections."""
     results = collection.get(where={"source": source_name}, limit=5000)
     docs  = results.get("documents", [])
@@ -155,11 +179,11 @@ def extract_from_paper(source_name):
         return None, "pdc"
 
     message = claude.messages.create(
-        model="claude-sonnet-4-6",
-        max_tokens=3000,
+        model=args.model,
+        max_tokens=args.max_tokens,
         messages=[{
             "role": "user",
-            "content": f"{EXTRACTION_PROMPT}\n\n--- PAPER TEXT ---\n\n{text[:60000]}"
+            "content": f"{EXTRACTION_PROMPT}\n\n--- PAPER TEXT ---\n\n{text[:args.max_chars]}"
         }]
     )
 
@@ -204,7 +228,7 @@ remaining = [s for s in sources if s not in done_sources]
 print(f"Already extracted: {len(done_sources)}")
 print(f"To extract: {len(remaining)}")
 
-if remaining and "--yes" not in sys.argv:
+if remaining and not args.yes:
     confirm = input(
         f"\nThis will make {len(remaining)} Claude API calls (costs money). Continue? [y/N] "
     ).strip().lower()

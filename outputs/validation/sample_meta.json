@@ -1,0 +1,7 @@
+{
+ "seed": 20261130,
+ "frame_size": 1006,
+ "n_papers": 30,
+ "n_overlap": 8,
+ "frame": "PDC tier, Crossref type journal-article, PDF on hand"
+}
