@@ -1,0 +1,9 @@
+{
+ "double_annotated_papers": 8,
+ "fields": 367,
+ "fields_left_out_one_label_missing": 1,
+ "field_percent_agreement": 92.9,
+ "field_cohen_kappa": 0.871,
+ "category_percent_agreement": 100.0,
+ "category_cohen_kappa": 1.0
+}

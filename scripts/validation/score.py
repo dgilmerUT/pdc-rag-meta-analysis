@@ -57,11 +57,15 @@ def load(who):
     return out
 
 
-def check(who, rows):
+def check(who, rows, other=None):
     problems = []
     for (pid, fld), d in rows.items():
         j, has = d["judgment"], extracted(d["extracted_value"])
-        if j is None:
+        if j is None and other and (other.get((pid, fld)) or {}).get("judgment"):
+            # double-annotated row the annotator could not decide: it is left out of the agreement statistics
+            # and settled in adjudication
+            problems.append(f"{who} {pid} {fld}: no judgment; left to adjudication (warning)")
+        elif j is None:
             problems.append(f"{who} {pid} {fld}: no judgment")
         elif j not in LABELS:
             problems.append(f"{who} {pid} {fld}: unknown label {j!r}")
@@ -83,18 +87,20 @@ def kappa(a, b):
 
 def adjudicate(data):
     shared = sorted(set(data["DG"]) & set(data["RW"]))
-    a = [data["DG"][k]["judgment"] for k in shared]
-    b = [data["RW"][k]["judgment"] for k in shared]
+    paired = [k for k in shared if data["DG"][k]["judgment"] and data["RW"][k]["judgment"]]
+    a = [data["DG"][k]["judgment"] for k in paired]
+    b = [data["RW"][k]["judgment"] for k in paired]
     po, k = kappa(a, b)
     # agreement on the category-reported call
     cat_a, cat_b = defaultdict(bool), defaultdict(bool)
-    for key in shared:
+    for key in paired:
         pid, cat = key[0], data["DG"][key]["category"]
         cat_a[(pid, cat)] |= data["DG"][key]["judgment"] in ("C", "W", "M")
         cat_b[(pid, cat)] |= data["RW"][key]["judgment"] in ("C", "W", "M")
     ck = sorted(cat_a)
     cpo, ckap = kappa(["C" if cat_a[x] else "N" for x in ck], ["C" if cat_b[x] else "N" for x in ck])
-    agree = {"double_annotated_papers": len({x[0] for x in shared}), "fields": len(shared),
+    agree = {"double_annotated_papers": len({x[0] for x in shared}), "fields": len(paired),
+             "fields_left_out_one_label_missing": len(shared) - len(paired),
              "field_percent_agreement": round(100 * po, 1), "field_cohen_kappa": round(k, 3),
              "category_percent_agreement": round(100 * cpo, 1), "category_cohen_kappa": round(ckap, 3)}
     json.dump(agree, open(DIR / "agreement.json", "w"), indent=1)
@@ -154,6 +160,11 @@ def final_labels(data):
     if missing:
         raise SystemExit(f"{len(set(missing))} disagreements have no final label; run --adjudicate and fill "
                          f"adjudication.xlsx first")
+    wrong = [f"{k[0]} {k[1]}: final {j} on {'an extracted value' if extracted(v) else 'an empty field'}"
+             for k, (cat, v, j) in labels.items()
+             if (extracted(v) and j in ("N", "M")) or (not extracted(v) and j in ("C", "W", "U"))]
+    if wrong:
+        raise SystemExit("final labels on the wrong branch of the protocol:\n  " + "\n  ".join(wrong))
     return labels
 
 
@@ -242,7 +253,7 @@ def main():
     ap.add_argument("--adjudicate", action="store_true")
     a = ap.parse_args()
     data = {who: load(who) for who in ANNOTATORS}
-    problems = [p for who in ANNOTATORS for p in check(who, data[who])]
+    problems = [p for i, who in enumerate(ANNOTATORS) for p in check(who, data[who], data[ANNOTATORS[1 - i]])]
     hard = [p for p in problems if not p.endswith("(warning)")]
     for p in problems[:40]:
         print(p)

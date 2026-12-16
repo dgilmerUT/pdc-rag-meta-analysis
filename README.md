@@ -25,7 +25,7 @@ This repository covers the expanded, deduplicated 1,763-paper corpus used in the
 | `scripts/coverage.py` | Reporting-coverage audit for any extraction schema (see "Reusing the pipeline"). |
 | `standard/` | Proposed minimum reporting standard for PDC papers: checklist, fillable template, JSON Schema. |
 | `scripts/standard_audit.py`, `scripts/check_report.py` | Audit a corpus against the standard; check a single completed report. |
-| `outputs/validation/`, `scripts/validation/` | Extraction validation: protocol, sample, agreement, results and annotations. |
+| `outputs/validation/`, `scripts/validation/` | Extraction validation: protocol, sample, both annotators' labels (`annotations_DG.csv`, `annotations_RW.csv`), agreement, adjudication, the log of recoded labels (`recode_log.csv`) and results by category (`results/`). |
 
 The full-text corpus (PDFs, parsed text, chunks and the vector index) is not included because the papers are under publisher copyright.
 
@@ -81,7 +81,9 @@ Two unpublished documents (research proposals) were in earlier versions of the c
 
 A field counts as reported unless it is null, false or empty. The `notes` and free-text `description` fields are model-written summaries of the paper, not quotations.
 
-Extraction accuracy is measured on a random sample of 30 papers annotated by both authors (`outputs/validation/`, protocol in `PROTOCOL.md`). Values outside that sample have not been checked by hand.
+Extraction accuracy was measured on a random sample of 30 PDC-tier journal articles annotated by the two authors, eight of them by both (`outputs/validation/`, protocol in `PROTOCOL.md`). Field-level precision was 95.8% (95% CI 94–97%) and recall 92.2% (88–95%); agreement before adjudication was κ = 0.87 for field labels and κ = 1.0 for category calls. Results by category are in `outputs/validation/results/validation_by_category.csv`. Values outside the sample have not been checked by hand.
+
+The annotators' workbooks contained some labels entered on the wrong branch of the protocol (for example C, correct, for a field the model rightly left empty, where the protocol label is N). `scripts/validation/recode.py` recodes these to their equivalent and lists every change, with its rule or the authors' reason, in `recode_log.csv`; `adjudication.csv` gives the final label for every disagreement on the doubly annotated papers. The annotations CSVs hold every label as scored. The workbooks themselves are not distributed, because their evidence columns quote the papers.
 
 ## Source list
 
